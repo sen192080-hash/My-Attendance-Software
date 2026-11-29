@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d1b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<title>My Attendance</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
+body{background:#080d1b;color:#f1f5ff;min-height:100vh;padding:15px}
+.container{max-width:1100px;margin:auto}
+.header{background:linear-gradient(120deg,#172554,#312e81,#164e63);padding:27px;border-radius:22px;margin-bottom:20px;border:1px solid #34466d}
+.header h1{font-size:27px;margin-bottom:8px}
+.header p{color:#cbd5e1}
+.badge{display:inline-block;margin-top:14px;padding:7px 13px;background:#ffffff18;border:1px solid #ffffff30;border-radius:30px;font-size:12px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.card,.panel{background:#111a2e;border:1px solid #263653;border-radius:18px}
+.card{padding:18px;transition:.2s}
+.card:hover{border-color:#38bdf8;transform:translateY(-3px)}
+.card span{font-size:13px;color:#94a3b8}
+.card h2{font-size:25px;margin-top:9px}
+.panel{padding:20px;margin-bottom:20px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.topbar h2{font-size:20px}
+.month-control{display:flex;gap:6px}
+button{border:0;cursor:pointer;padding:11px 15px;border-radius:10px;color:white;font-weight:600;background:linear-gradient(120deg,#2563eb,#7c3aed)}
+button:hover{filter:brightness(1.2)}
+.secondary{background:#24324c;border:1px solid #3b4d6b}
+select,input,textarea{background:#0b1325;border:1px solid #33445f;color:white;padding:11px;border-radius:10px;outline:none;width:100%}
+.month-control select{width:auto;min-width:90px}
+.weekdays,.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.weekdays div{text-align:center;color:#94a3b8;padding:10px 0;font-size:13px}
+.day{min-height:80px;padding:9px;border-radius:12px;background:#0b1325;border:1px solid #263653;cursor:pointer}
+.day:hover{border-color:#38bdf8;background:#172b46}
+.day .date{font-weight:bold}
+.day small{display:block;margin-top:8px;font-size:10px;font-weight:600;overflow-wrap:anywhere}
+.present{border-left:4px solid #22c55e}
+.absent{border-left:4px solid #ef4444}
+.holiday{border-left:4px solid #f59e0b}
+.leave{border-left:4px solid #a78bfa}
+.sunday{border-left:4px solid #64748b}
+.present small{color:#4ade80}
+.absent small{color:#f87171}
+.holiday small{color:#fbbf24}
+.leave small{color:#c4b5fd}
+.sunday small{color:#94a3b8}
+.today{outline:2px solid #38bdf8}
+.empty{background:transparent;border:0;cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:17px;color:#aebbd0;font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.editor{display:none;margin-top:22px;padding:18px;background:#0b1325;border:1px solid #344766;border-radius:16px}
+.editor h3{margin-bottom:15px;color:#7dd3fc}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.form-group label{display:block;color:#aebbd0;font-size:13px;margin-bottom:7px}
+.full{grid-column:1/-1}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.footer{text-align:center;color:#64748b;padding:18px;font-size:12px}
+@media(max-width:700px){
+body{padding:10px}.summary{grid-template-columns:repeat(2,1fr);gap:9px}
+.card{padding:14px}.card h2{font-size:21px}
+.header{padding:21px}.header h1{font-size:23px}
+.panel{padding:13px}.weekdays,.calendar{gap:4px}
+.day{min-height:62px;padding:6px;border-radius:8px}
+.day .date{font-size:13px}.day small{font-size:9px;margin-top:6px}
+.weekdays div{font-size:11px}.form-grid{grid-template-columns:1fr}
+.full{grid-column:auto}
+}
+@media print{
+body{background:white;color:black}
+.header,.panel,.card{background:white;color:black;border:1px solid #ccc}
+button,.editor{display:none!important}
+.card span,.weekdays div{color:#333}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="header">
+<h1>✦ My Attendance</h1>
+<p>Your Personal Attendance Dashboard</p>
+<div class="badge">✧ Smart Attendance System</div>
+</div>
+
+<div class="summary">
+<div class="card"><span>उपस्थित दिन</span><h2 id="presentCount">0</h2></div>
+<div class="card"><span>अनुपस्थित दिन</span><h2 id="absentCount">0</h2></div>
+<div class="card"><span>कुल ड्यूटी घंटे</span><h2 id="totalHours">0h</h2></div>
+<div class="card"><span>छुट्टी / अवकाश</span><h2 id="holidayCount">0</h2></div>
+</div>
+
+<div class="panel">
+<div class="topbar">
+<h2>📅 Attendance Calendar</h2>
+<div class="month-control">
+<button class="secondary" onclick="changeMonth(-1)">❮</button>
+<select id="monthSelect" onchange="renderCalendar()"></select>
+<select id="yearSelect" onchange="renderCalendar()"></select>
+<button class="secondary" onclick="changeMonth(1)">❯</button>
+</div>
+</div>
+
+<div class="weekdays">
+<div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+</div>
+<div class="calendar" id="calendar"></div>
+
+<div class="legend">
+<span><i class="dot" style="background:#22c55e"></i>Present</span>
+<span><i class="dot" style="background:#ef4444"></i>Absent</span>
+<span><i class="dot" style="background:#f59e0b"></i>Holiday</span>
+<span><i class="dot" style="background:#a78bfa"></i>Leave</span>
+<span><i class="dot" style="background:#64748b"></i>Sunday</span>
+</div>
+
+<div class="editor" id="editor">
+<h3 id="selectedDate">Date Details</h3>
+<div class="form-grid">
+<div class="form-group"><label>In Time</label><input type="time" id="inTime"></div>
+<div class="form-group"><label>Out Time</label><input type="time" id="outTime"></div>
+<div class="form-group full">
+<label>Attendance Status</label>
+<select id="status">
+<option value="Present">Present</option>
+<option value="Absent">Absent</option>
+<option value="Holiday">Holiday</option>
+<option value="Leave">Leave</option>
+<option value="Sunday">Sunday</option>
+</select>
+</div>
+<div class="form-group full">
+<label>Remarks / टिप्पणी</label>
+<textarea id="remarks" rows="3" placeholder="आज की टिप्पणी लिखें..."></textarea>
+</div>
+</div>
+<div class="actions">
+<button onclick="saveEntry()">✓ Save Record</button>
+<button class="secondary" onclick="closeEditor()">Cancel</button>
+<button class="secondary" onclick="deleteEntry()">Delete</button>
+</div>
+</div>
+</div>
+
+<div class="panel">
+<div class="topbar">
+<h2>📊 Monthly Report</h2>
+<div class="actions" style="margin:0">
+<button onclick="downloadCSV()">↓ Export CSV</button>
+<button class="secondary" onclick="window.print()">Print</button>
+</div>
+</div>
+<p style="color:#94a3b8;font-size:13px">आपका रिकॉर्ड इसी ब्राउज़र में सेव रहेगा।</p>
+</div>
+
+<div class="footer">MY ATTENDANCE SYSTEM • PERSONAL USE</div>
+</div>
+
+<script>
+const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+let selectedDate=null;
+let records=JSON.parse(localStorage.getItem("myAttendance")||"{}");
+
+const monthSelect=document.getElementById("monthSelect");
+const yearSelect=document.getElementById("yearSelect");
+
+months.forEach((m,i)=>monthSelect.add(new Option(m,i)));
+
+const currentYear=new Date().getFullYear();
+for(let y=currentYear-5;y<=currentYear+5;y++)yearSelect.add(new Option(y,y));
+
+monthSelect.value=new Date().getMonth();
+yearSelect.value=currentYear;
+
+function getKey(){return yearSelect.value+"-"+monthSelect.value}
+function getMonthRecords(){return records[getKey()]||{}}
+function saveAll(){localStorage.setItem("myAttendance",JSON.stringify(records))}
+
+function calculateMinutes(start,end){
+let [h1,m1]=start.split(":").map(Number);
+let [h2,m2]=end.split(":").map(Number);
+let n=(h2*60+m2)-(h1*60+m1);
+if(n<0)n+=1440;
+return n;
+}
+function formatHours(n){return (n/60).toFixed(2)}
+
+function renderCalendar(){
+let month=Number(monthSelect.value),year=Number(yearSelect.value);
+let firstDay=new Date(year,month,1).getDay();
+let totalDays=new Date(year,month+1,0).getDate();
+let calendar=document.getElementById("calendar");
+calendar.innerHTML="";
+for(let i=0;i<firstDay;i++)calendar.innerHTML+='<div class="day empty"></div>';
+
+let data=getMonthRecords(),today=new Date();
+for(let day=1;day<=totalDays;day++){
+let date=new Date(year,month,day),entry=data[String(day)];
+let status=entry?.status||(date.getDay()===0?"Sunday":"");
+let hours=entry?.inTime&&entry?.outTime?formatHours(calculateMinutes(entry.inTime,entry.outTime))+"h":"";
+let isToday=today.getDate()===day&&today.getMonth()===month&&today.getFullYear()===year;
+let div=document.createElement("div");
+div.className="day "+status.toLowerCase()+(isToday?" today":"");
+div.innerHTML=`<div class="date">${day}</div><small>${status}</small><small>${hours}</small>`;
+div.onclick=()=>openEditor(day);
+calendar.appendChild(div);
+}
+updateSummary();
+}
+
+function openEditor(day){
+selectedDate=day;
+let data=getMonthRecords(),entry=data[String(day)]||{};
+let date=new Date(Number(yearSelect.value),Number(monthSelect.value),day);
+document.getElementById("selectedDate").innerText=date.toDateString();
+document.getElementById("inTime").value=entry.inTime||"";
+document.getElementById("outTime").value=entry.outTime||"";
+document.getElementById("status").value=entry.status||(date.getDay()===0?"Sunday":"Present");
+document.getElementById("remarks").value=entry.remarks||"";
+document.getElementById("editor").style.display="block";
+document.getElementById("editor").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function saveEntry(){
+if(selectedDate===null)return;
+let inTime=document.getElementById("inTime").value;
+let outTime=document.getElementById("outTime").value;
+if((inTime&&!outTime)||(!inTime&&outTime)){alert("कृपया In Time और Out Time दोनों भरें।");return}
+let data=getMonthRecords();
+data[String(selectedDate)]={
+inTime,outTime,
+status:document.getElementById("status").value,
+remarks:document.getElementById("remarks").value
+};
+records[getKey()]=data;
+saveAll();closeEditor();renderCalendar();
+}
+
+function deleteEntry(){
+if(selectedDate===null)return;
+let data=getMonthRecords();
+delete data[String(selectedDate)];
+records[getKey()]=data;
+saveAll();closeEditor();renderCalendar();
+}
+
+function closeEditor(){
+document.getElementById("editor").style.display="none";
+selectedDate=null;
+}
+
+function updateSummary(){
+let data=getMonthRecords(),present=0,absent=0,holiday=0,totalMinutes=0;
+Object.values(data).forEach(e=>{
+if(e.status==="Present")present++;
+if(e.status==="Absent")absent++;
+if(["Holiday","Leave","Sunday"].includes(e.status))holiday++;
+if(e.inTime&&e.outTime)totalMinutes+=calculateMinutes(e.inTime,e.outTime);
+});
+document.getElementById("presentCount").innerText=present;
+document.getElementById("absentCount").innerText=absent;
+document.getElementById("holidayCount").innerText=holiday;
+document.getElementById("totalHours").innerText=Math.floor(totalMinutes/60)+"h "+(totalMinutes%60)+"m";
+}
+
+function changeMonth(step){
+let m=Number(monthSelect.value)+step,y=Number(yearSelect.value);
+if(m>11){m=0;y++}
+if(m<0){m=11;y--}
+monthSelect.value=m;yearSelect.value=y;renderCalendar();
+}
+
+function downloadCSV(){
+let data=getMonthRecords();
+let csv="Date,In Time,Out Time,Status,Remarks,Hours\n";
+Object.keys(data).sort((a,b)=>Number(a)-Number(b)).forEach(day=>{
+let e=data[day];
+let safe=v=>'"'+String(v||"").replace(/"/g,'""')+'"';
+let hours=e.inTime&&e.outTime?formatHours(calculateMinutes(e.inTime,e.outTime)):"";
+csv+=[day,e.inTime,e.outTime,e.status,e.remarks,hours].map(safe).join(",")+"\n";
+});
+let blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+let url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url;a.download="Attendance_Report.csv";a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("./sw.js").catch(console.error);
+});
+}
+renderCalendar();
+</script>
+</body>
+</html>
